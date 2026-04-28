@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>7 días</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=DM+Mono:wght@300;400&family=Anton&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:    #110b07;
+      --cream: #f2e8d8;
+      --gold:  #d4a85a;
+      --red:   #c0394e;
+      --amber: #e8954a;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Cormorant Garamond', serif;
+      background: var(--bg);
+      color: var(--cream);
+      overflow-x: hidden;
+    }
+
+    /* ═══════════════════════════════════
+       LIVING BACKGROUND — animated blobs
+    ═══════════════════════════════════ */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .blob-1 {
+      width: 55vmax; height: 55vmax;
+      top: -20%; left: -15%;
+      background: radial-gradient(circle, rgba(212,168,90,0.22) 0%, transparent 70%);
+      animation: b1 22s ease-in-out infinite;
+    }
+    .blob-2 {
+      width: 45vmax; height: 45vmax;
+      bottom: -15%; right: -10%;
+      background: radial-gradient(circle, rgba(192,57,78,0.2) 0%, transparent 70%);
+      animation: b2 28s ease-in-out infinite;
+    }
+    .blob-3 {
+      width: 35vmax; height: 35vmax;
+      top: 35%; left: 40%;
+      background: radial-gradient(circle, rgba(232,149,74,0.12) 0%, transparent 70%);
+      animation: b3 18s ease-in-out infinite;
+    }
+
+    @keyframes b1 {
+      0%,100% { transform: translate(0,0)     scale(1);    }
+      33%     { transform: translate(8%,12%)  scale(1.08); }
+      66%     { transform: translate(-5%,6%)  scale(0.95); }
+    }
+    @keyframes b2 {
+      0%,100% { transform: translate(0,0)     scale(1);    }
+      40%     { transform: translate(-9%,-8%) scale(1.1);  }
+      70%     { transform: translate(5%,-12%) scale(0.92); }
+    }
+    @keyframes b3 {
+      0%,100% { transform: translate(0,0)    scale(1);    }
+      50%     { transform: translate(-8%,8%) scale(1.15); }
+    }
+
+    .grain {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.55;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+    }
+    .vignette {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 35%, rgba(8,4,2,0.72) 100%);
+    }
+
+    /* ═══════════════════════════════════
+       INTRO
+    ═══════════════════════════════════ */
+    #intro {
+      position: fixed; inset: 0; z-index: 600;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2rem;
+      transition: opacity 1.2s ease, visibility 1.2s;
+      background: #0a0503;
+    }
+    #intro.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    #intro::before {
+      content: '';
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 55% 45% at 50% 55%, rgba(212,168,90,0.07) 0%, transparent 70%);
+    }
+
+    #intro-label {
+      font-family: 'DM Mono', monospace; font-size: 0.58rem;
+      letter-spacing: 0.4em; text-transform: uppercase;
+      color: rgba(212,168,90,0.4); z-index: 1;
+    }
+
+    #cal-stage {
+      position: relative;
+      width: min(240px, 64vw);
+      height: min(290px, 78vw);
+      z-index: 1;
+    }
+
+    .cal-page {
+      position: absolute; inset: 0;
+      border-radius: 5px 5px 3px 3px; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 28px 80px rgba(0,0,0,0.7);
+      transform-origin: 50% 8%; will-change: transform, opacity;
+    }
+    .cal-header {
+      background: linear-gradient(145deg, #c0394e, #7a1f30);
+      padding: 0.85rem 1.1rem 0.6rem; text-align: center;
+    }
+    .cal-month-label {
+      font-family: 'DM Mono', monospace; font-size: 0.52rem;
+      letter-spacing: 0.3em; color: rgba(255,255,255,0.55);
+      text-transform: uppercase; margin-bottom: 0.2rem;
+    }
+    .cal-day-label {
+      font-family: 'Anton', sans-serif; font-size: 1.4rem;
+      letter-spacing: 0.12em; color: #fff; line-height: 1;
+    }
+    .cal-rings {
+      background: #0e0604;
+      display: flex; justify-content: space-around; align-items: center;
+      padding: 0 1.1rem; height: 14px;
+    }
+    .ring { width: 13px; height: 18px; border: 2px solid #3a3028; border-radius: 50%; }
+    .cal-body {
+      background: #fefdf8;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: calc(100% - 80px); padding: 0 1rem 1rem;
+    }
+    .cal-number {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(5rem, 18vw, 7.2rem);
+      line-height: 0.88; color: #1a1410; letter-spacing: -0.02em;
+    }
+    .cal-weekday-full {
+      font-family: 'DM Mono', monospace; font-size: 0.52rem;
+      letter-spacing: 0.22em; color: #c0394e;
+      text-transform: uppercase; margin-top: 0.55rem;
+    }
+
+    @keyframes fly0 { to { transform: translate(-130vw,-90vh) rotate(-42deg) scale(0.4);  opacity:0; } }
+    @keyframes fly1 { to { transform: translate( 120vw,-85vh) rotate( 65deg) scale(0.38); opacity:0; } }
+    @keyframes fly2 { to { transform: translate( -65vw,-130vh) rotate(-105deg) scale(0.28); opacity:0; } }
+    @keyframes fly3 { to { transform: translate( 140vw,-72vh) rotate( 88deg) scale(0.33); opacity:0; } }
+    @keyframes fly4 { to { transform: translate( -40vw,-140vh) rotate(-70deg) scale(0.24); opacity:0; } }
+    @keyframes fly5 { to { transform: translate(  85vw,-110vh) rotate(115deg) scale(0.28); opacity:0; } }
+    @keyframes fly6 { to { transform: translate( -15vw,-150vh) rotate(-155deg) scale(0.18); opacity:0; } }
+
+    .cal-page.fly-0 { animation: fly0 0.88s cubic-bezier(0.38,0,1,1) forwards; }
+    .cal-page.fly-1 { animation: fly1 0.80s cubic-bezier(0.35,0,1,1) forwards; }
+    .cal-page.fly-2 { animation: fly2 0.92s cubic-bezier(0.40,0,1,1) forwards; }
+    .cal-page.fly-3 { animation: fly3 0.78s cubic-bezier(0.38,0,1,1) forwards; }
+    .cal-page.fly-4 { animation: fly4 0.85s cubic-bezier(0.40,0,1,1) forwards; }
+    .cal-page.fly-5 { animation: fly5 0.82s cubic-bezier(0.36,0,1,1) forwards; }
+    .cal-page.fly-6 { animation: fly6 0.98s cubic-bezier(0.40,0,0.9,1) forwards; }
+
+    #skip-btn {
+      font-family: 'DM Mono', monospace; font-size: 0.56rem;
+      letter-spacing: 0.26em; text-transform: uppercase;
+      color: rgba(212,168,90,0.3); cursor: pointer; z-index: 1;
+      transition: color 0.3s; user-select: none;
+    }
+    #skip-btn:hover { color: rgba(212,168,90,0.7); }
+
+    /* ═══════════════════════════════════
+       MAIN
+    ═══════════════════════════════════ */
+    #main {
+      opacity: 0;
+      transition: opacity 1.3s ease 0.3s;
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 4rem 1.5rem;
+    }
+    #main.visible { opacity: 1; }
+
+    .container {
+      max-width: 680px; width: 100%;
+      display: flex; flex-direction: column; gap: 0;
+    }
+
+    /* ── TOP BADGE ── */
+    .badge {
+      font-family: 'DM Mono', monospace; font-size: 0.6rem;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--gold); opacity: 0;
+      animation: slideUp 0.8s ease forwards 0.1s;
+    }
+
+    /* ── HERO NUMBER ── */
+    .hero-num {
+      margin-top: 1.8rem;
+      display: flex; align-items: flex-end; gap: 1.2rem;
+      opacity: 0;
+      animation: slideUp 0.9s ease forwards 0.25s;
+    }
+    .hero-num .num {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(7rem, 22vw, 13rem);
+      line-height: 0.82; letter-spacing: -0.04em;
+      color: var(--gold);
+      animation: numGlow 5s ease-in-out infinite 2s;
+    }
+    .hero-num .num-label {
+      padding-bottom: 0.9em;
+      display: flex; flex-direction: column; gap: 0.3rem;
+    }
+    .hero-num .num-label span:first-child {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 300; font-style: italic;
+      color: var(--cream); line-height: 1;
+    }
+    .hero-num .num-label span:last-child {
+      font-family: 'DM Mono', monospace; font-size: 0.6rem;
+      letter-spacing: 0.2em; color: rgba(212,168,90,0.6);
+      text-transform: uppercase;
+    }
+
+    @keyframes numGlow {
+      0%,100% { text-shadow: none; color: var(--gold); }
+      50%      { text-shadow: 0 0 80px rgba(212,168,90,0.35), 0 0 30px rgba(212,168,90,0.2); color: #e8be72; }
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      margin: 2.4rem 0;
+      display: flex; align-items: center; gap: 1rem;
+      opacity: 0; animation: slideUp 0.8s ease forwards 0.45s;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(to right, transparent, rgba(212,168,90,0.3), transparent);
+    }
+    .divider-glyph {
+      font-size: 0.6rem; color: rgba(212,168,90,0.5); letter-spacing: 0.3em;
+    }
+
+    /* ── POEM ── */
+    .poem { display: flex; flex-direction: column; gap: 1.5em; }
+
+    .poem p {
+      font-size: clamp(1.1rem, 2vw, 1.22rem);
+      font-weight: 300; line-height: 1.95;
+      color: rgba(242,232,216,0.82);
+      opacity: 0; transform: translateY(16px);
+    }
+    .poem p.p1 { animation: slideUp 0.9s ease forwards 0.55s; }
+    .poem p.p2 { animation: slideUp 0.9s ease forwards 0.75s; }
+    .poem p.p4 { animation: slideUp 0.9s ease forwards 1.3s; }
+    .poem p.p5 { animation: slideUp 0.9s ease forwards 1.5s; }
+
+    /* ── PIVOT — the hero moment ── */
+    .pivot {
+      padding: 2rem 0;
+      opacity: 0;
+      animation: slideUp 1s ease forwards 1.05s;
+      position: relative;
+    }
+    .pivot::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, var(--red), transparent);
+    }
+    .pivot-inner { padding-left: 1.5rem; }
+    .pivot-text {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 300; font-style: italic;
+      line-height: 1.1; letter-spacing: -0.02em;
+      color: var(--cream);
+      animation: pivotGlow 4s ease-in-out infinite 2.5s;
+    }
+    .pivot-text em { color: var(--red); font-style: italic; }
+
+    @keyframes pivotGlow {
+      0%,100% { text-shadow: none; }
+      50%      { text-shadow: 0 0 60px rgba(192,57,78,0.25), 0 0 20px rgba(192,57,78,0.1); }
+    }
+
+    /* ── FOOTER ── */
+    .poem-footer {
+      margin-top: 1rem;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(212,168,90,0.15);
+      opacity: 0;
+      animation: slideUp 0.9s ease forwards 1.7s;
+    }
+    .poem-footer p {
+      font-size: clamp(1.1rem, 2vw, 1.22rem) !important;
+      color: rgba(242,232,216,0.82) !important;
+      font-weight: 300; line-height: 1.95;
+      opacity: 1 !important; transform: none !important;
+      animation: none !important;
+    }
+
+    /* ── Timeline ── */
+    .timeline {
+      margin-top: 2.8rem;
+      opacity: 0;
+      animation: slideUp 0.9s ease forwards 1.9s;
+      display: flex; align-items: center; gap: 0;
+    }
+    .tl-node { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; }
+    .tl-dot  { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+    .tl-node.end .tl-dot { background: var(--red); animation: dotPulse 2.5s ease-in-out infinite 2s; }
+    .tl-lbl  {
+      font-family: 'DM Mono', monospace; font-size: 0.5rem;
+      letter-spacing: 0.1em; color: rgba(212,168,90,0.6); text-transform: uppercase;
+    }
+    .tl-node.end .tl-lbl { color: rgba(192,57,78,0.7); }
+    .tl-seg  {
+      flex: 1; height: 1px; margin: 0 3px;
+      background: rgba(212,168,90,0.2);
+      position: relative; top: -7px;
+    }
+
+    @keyframes dotPulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(192,57,78,0); }
+      50%      { box-shadow: 0 0 0 5px rgba(192,57,78,0.18); }
+    }
+
+    /* ── Shared entry animation ── */
+    @keyframes slideUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Sparkle system ── */
+    .sparkle {
+      position: fixed; pointer-events: none; z-index: 3;
+      border-radius: 50%;
+      animation: sparkleLife ease-in-out forwards;
+    }
+    @keyframes sparkleLife {
+      0%   { opacity: 0; transform: scale(0) translateY(0); }
+      20%  { opacity: 1; transform: scale(1) translateY(-4px); }
+      80%  { opacity: 0.6; }
+      100% { opacity: 0; transform: scale(0.3) translateY(-18px); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <!-- ══════════ INTRO ══════════ -->
+  <div id="intro">
+    <p id="intro-label">una semana · abril 2026</p>
+    <div id="cal-stage"></div>
+    <span id="skip-btn" onclick="skipIntro()">saltar ↗</span>
+  </div>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <div id="main">
+    <div class="container">
+
+      <span class="badge">23 — 30 de abril, 2026 &nbsp;·&nbsp; de jueves a jueves</span>
+
+      <div class="hero-num">
+        <span class="num">7</span>
+        <div class="num-label">
+          <span>días<br />contigo.</span>
+          <span>168 horas</span>
+        </div>
+      </div>
+
+      <div class="divider">
+        <span class="divider-glyph">✦ &nbsp; ✦ &nbsp; ✦</span>
+      </div>
+
+      <article class="poem">
+
+        <p class="p1">Hay semanas que no dejan nada. Que pasan y se van, y cuando intentas recordarlas no encuentras nada concreto, solo la sensación vaga de haber estado ahí sin estar del todo. Me había acostumbrado a eso. Pensé que así era siempre.</p>
+
+        <div class="pivot">
+          <div class="pivot-inner">
+            <p class="pivot-text">Y entonces<br /><em>llegaste tú.</em></p>
+          </div>
+        </div>
+
+        <p class="p2">No hiciste nada especial para que cambiara. Simplemente eres de esa manera en que son pocas personas: sin esfuerzo, sin pose, con esa clase de calidez que llega antes que cualquier palabra. Las conversaciones contigo no tienen prisa. Los silencios no pesan. Estar cerca se siente fácil sin que nadie lo esté intentando, y eso, que parece poco, es lo más difícil de encontrar.</p>
+
+        <p class="p4">Esta semana empezó un jueves. Cada día después fue más de lo que esperaba.</p>
+
+        <div class="poem-footer">
+          <p>Hoy es otro jueves. Ya no llega como los otros.</p>
+        </div>
+
+        <div class="timeline">
+          <div class="tl-node"><div class="tl-dot"></div><div class="tl-lbl">Jue·23</div></div>
+          <div class="tl-seg"></div>
+          <div class="tl-seg"></div>
+          <div class="tl-seg"></div>
+          <div class="tl-seg"></div>
+          <div class="tl-seg"></div>
+          <div class="tl-seg"></div>
+          <div class="tl-node end"><div class="tl-dot"></div><div class="tl-lbl">Jue·30</div></div>
+        </div>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    /* ── Calendar intro ── */
+    const PAGES = [
+      { day:'JUE', full:'Jueves',    date:'23', month:'ABR 2026' },
+      { day:'VIE', full:'Viernes',   date:'24', month:'ABR 2026' },
+      { day:'SÁB', full:'Sábado',    date:'25', month:'ABR 2026' },
+      { day:'DOM', full:'Domingo',   date:'26', month:'ABR 2026' },
+      { day:'LUN', full:'Lunes',     date:'27', month:'ABR 2026' },
+      { day:'MAR', full:'Martes',    date:'28', month:'ABR 2026' },
+      { day:'MIÉ', full:'Miércoles', date:'29', month:'ABR 2026' },
+    ];
+
+    const stage = document.getElementById('cal-stage');
+    const intro = document.getElementById('intro');
+    const main  = document.getElementById('main');
+    const pageEls = [];
+
+    PAGES.forEach((p,i) => {
+      const el = document.createElement('div');
+      el.className = 'cal-page';
+      el.style.zIndex = PAGES.length - i;
+      el.innerHTML = `
+        <div class="cal-header">
+          <div class="cal-month-label">${p.month}</div>
+          <div class="cal-day-label">${p.day}</div>
+        </div>
+        <div class="cal-rings">${Array(5).fill('<div class="ring"></div>').join('')}</div>
+        <div class="cal-body">
+          <div class="cal-number">${p.date}</div>
+          <div class="cal-weekday-full">${p.full}</div>
+        </div>`;
+      stage.appendChild(el);
+      pageEls.push(el);
+    });
+
+    let cur=0, active=true, ticker=null;
+
+    function flyNext() {
+      if (!active || cur >= PAGES.length) { finishIntro(); return; }
+      pageEls[cur].classList.add(`fly-${cur}`);
+      cur++;
+      ticker = setTimeout(flyNext, 700);
+    }
+    function finishIntro() {
+      active=false; clearTimeout(ticker);
+      intro.classList.add('done');
+      main.classList.add('visible');
+      setTimeout(startSparkles, 2800);
+    }
+    function skipIntro() { finishIntro(); }
+    setTimeout(() => { ticker = setTimeout(flyNext, 480); }, 700);
+
+    /* ── Continuous sparkle system ── */
+    const COLORS = [
+      'rgba(212,168,90,',   // gold
+      'rgba(192,57,78,',    // red
+      'rgba(232,149,74,',   // amber
+      'rgba(242,232,216,',  // cream
+    ];
+
+    function spawnSparkle() {
+      const el = document.createElement('div');
+      el.className = 'sparkle';
+      const size  = 2 + Math.random() * 5;
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const dur   = 1.8 + Math.random() * 2.5;
+      const x     = 5 + Math.random() * 90;
+      const y     = 10 + Math.random() * 80;
+      el.style.cssText = `
+        width:${size}px; height:${size}px;
+        left:${x}vw; top:${y}vh;
+        background:${color}0.9);
+        box-shadow: 0 0 ${size*2}px ${color}0.5);
+        animation-duration:${dur}s;
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), dur * 1000 + 100);
+    }
+
+    function startSparkles() {
+      // burst at start
+      for (let i=0; i<12; i++) setTimeout(spawnSparkle, i*120);
+      // continuous
+      setInterval(spawnSparkle, 380);
+    }
+  </script>
+
+</body>
+</html>
